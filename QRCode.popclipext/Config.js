@@ -1,0 +1,38 @@
+// #popclip
+// name: QR Code
+// identifier: com.ali.popclip.qr
+// description: Make a QR code from the selection with the QR generator built into macOS. Click opens it in Preview, Shift-click copies the image, Option-click saves it to the Desktop. By default the button shows only for links (https, vless, ss and other schemes) and Wi-Fi join strings; set "Show for" to any text.
+// icon: symbol:qrcode
+// entitlements: [script]
+// language: javascript
+
+// Links of any scheme (https, vless, vmess, ss, trojan, tg…) or a Wi-Fi join string.
+const LINK = /^\s*(?:[a-z][a-z0-9+.-]*:\/\/\S+|WIFI:\S.*)\s*$/is;
+
+async function make(input) {
+  const text = input.text.trim();
+  const mode = popclip.modifiers.shift ? "copy" : popclip.modifiers.option ? "desktop" : "preview";
+  try {
+    const { stdout } = await popclip.runShellScriptFile("qr.zsh", {
+      interpreter: "/bin/zsh",
+      env: { QR_TEXT: text },
+      arguments: [mode],
+    });
+    if (stdout === "copied") popclip.showText("QR code copied");
+  } catch (e) {
+    const err = `${e.stderr ?? ""}`;
+    const why = /too long/.test(err) ? "text too long for a QR code (max about 2,950 bytes)" : err || e.message || String(e);
+    popclip.showText(`QR Code: ${why.trim().slice(0, 140)}`);
+  }
+}
+
+defineExtension({
+  options: [
+    { identifier: "scope", label: "Show for", type: "multiple", values: ["links", "any"],
+      valueLabels: ["Links only (https, vless, ss, WIFI: …)", "Any text up to 2,900 characters"], defaultValue: "links" },
+  ],
+  actions: [
+    { requirements: ["text", "option-scope=links"], regex: LINK, code: make },
+    { requirements: ["text", "option-scope=any"], regex: /^[\s\S]{1,2900}$/, code: make },
+  ],
+});
