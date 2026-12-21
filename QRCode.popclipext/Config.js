@@ -18,7 +18,8 @@ async function make(input, options) {
       env: { QR_TEXT: text },
       arguments: [mode],
     });
-    if (stdout === "copied") popclip.showText("QR code copied");
+    // A checkmark, not showText: showText also copies its text, which would replace the image.
+    if (stdout === "copied") popclip.showSuccess();
   } catch (e) {
     const err = `${e.stderr ?? ""}`;
     const why = /too long/.test(err) ? "text too long for a QR code (max about 2,950 bytes)" : err || e.message || String(e);
