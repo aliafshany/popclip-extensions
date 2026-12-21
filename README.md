@@ -63,7 +63,7 @@ A bare number, a date like `2026-12-21` or `21/12/2026`, and anything that does 
 
 ## QR Code
 
-Click opens the QR code in Preview, Shift-click copies the image, Option-click saves a PNG to the Desktop. By default the button shows only for links of any scheme (`https://`, `vless://`, `ss://`, `tg://`…) and Wi-Fi join strings (`WIFI:T:WPA;S:name;P:password;;`); set **Show for** to "Any text" to get it on every selection up to about 2,900 characters.
+Click opens the QR code in Preview; the **Click does** setting can make it copy the image or save a PNG to the Desktop instead. Shift-click copies, Option-click saves. By default the button shows only for links of any scheme (`https://`, `vless://`, `ss://`, `tg://`…) and Wi-Fi join strings (`WIFI:T:WPA;S:name;P:password;;`); set **Show for** to "Any text" to get it on every selection up to about 2,900 characters.
 
 The code is drawn with Core Image's built-in QR generator through JavaScript for Automation, so there is no binary to install or approve.
 

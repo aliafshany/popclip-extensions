@@ -1,7 +1,7 @@
 // #popclip
 // name: QR Code
 // identifier: com.ali.popclip.qr
-// description: Make a QR code from the selection with the QR generator built into macOS. Click opens it in Preview, Shift-click copies the image, Option-click saves it to the Desktop. By default the button shows only for links (https, vless, ss and other schemes) and Wi-Fi join strings; set "Show for" to any text.
+// description: Make a QR code from the selection with the QR generator built into macOS. Click opens it in Preview (or copies the image, or saves it to the Desktop; see "Click does"). Shift-click copies, Option-click saves. By default the button shows only for links (https, vless, ss and other schemes) and Wi-Fi join strings; set "Show for" to any text.
 // icon: symbol:qrcode
 // entitlements: [script]
 // language: javascript
@@ -9,9 +9,9 @@
 // Links of any scheme (https, vless, vmess, ss, trojan, tg…) or a Wi-Fi join string.
 const LINK = /^\s*(?:[a-z][a-z0-9+.-]*:\/\/\S+|WIFI:\S.*)\s*$/is;
 
-async function make(input) {
+async function make(input, options) {
   const text = input.text.trim();
-  const mode = popclip.modifiers.shift ? "copy" : popclip.modifiers.option ? "desktop" : "preview";
+  const mode = popclip.modifiers.shift ? "copy" : popclip.modifiers.option ? "desktop" : options.click || "preview";
   try {
     const { stdout } = await popclip.runShellScriptFile("qr.zsh", {
       interpreter: "/bin/zsh",
@@ -28,6 +28,8 @@ async function make(input) {
 
 defineExtension({
   options: [
+    { identifier: "click", label: "Click does", type: "multiple", values: ["preview", "copy", "desktop"],
+      valueLabels: ["Open in Preview", "Copy the image", "Save to the Desktop"], defaultValue: "preview" },
     { identifier: "scope", label: "Show for", type: "multiple", values: ["links", "any"],
       valueLabels: ["Links only (https, vless, ss, WIFI: …)", "Any text up to 2,900 characters"], defaultValue: "links" },
   ],
