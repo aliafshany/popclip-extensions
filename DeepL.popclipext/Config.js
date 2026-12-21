@@ -68,6 +68,13 @@ async function translate(text, target, source, apikey) {
   return JSON.parse(body).translations[0];
 }
 
+// "never" means always use the bar; a typed number is used as is; anything else falls back to 500.
+function fullscreenLimit(value) {
+  if (`${value ?? ""}`.trim().toLowerCase() === "never") return Infinity;
+  const n = parseInt(`${value ?? ""}`.replace(/[,\s]/g, ""), 10);
+  return Number.isFinite(n) && n > 0 ? n : 500;
+}
+
 async function run(input, options) {
   const text = input.text.trim();
   const source = options.source || "auto";
@@ -90,7 +97,7 @@ async function run(input, options) {
   const result = t.text;
   if (popclip.modifiers.shift) {
     await popclip.pasteText(result);
-  } else if (result.length <= 500) {
+  } else if (result.length <= fullscreenLimit(options.fullscreen)) {
     popclip.showText(result, { preview: true });
   } else {
     await popclip.copyText(result);
@@ -106,6 +113,10 @@ defineExtension({
     choice("target", "Output language", TARGETS, "EN-US"),
     choice("fallback", "If the text is already in the output language, translate it to",
       [["none", "Nothing (show a note)"], ...TARGETS], "FA"),
+    choice("fullscreen", "Show fullscreen when the translation is longer than",
+      [["160", "160 characters"], ["300", "300 characters"], ["500", "500 characters"], ["1000", "1,000 characters"],
+       ["2000", "2,000 characters"], ["never", "Never (always show in the bar)"]], "500",
+      "Shorter results show in the PopClip bar (click to paste). Longer ones are copied and shown in Large Type. Choose Other to type any number."),
   ],
   regex: /\p{L}/u,
   async action(input, options) {

@@ -31,7 +31,7 @@ Each action replaces the selection (or copies the result where pasting is not po
 
 ## DeepL
 
-Click: the translation appears in PopClip; click it to paste. Shift-click: replace the selection. Results longer than 500 characters are copied and shown in Large Type.
+Click: the translation appears in PopClip; click it to paste. Shift-click: replace the selection. Results longer than 500 characters are copied and shown in Large Type; change the cutoff with **Show fullscreen when the translation is longer than** (any number, or Never).
 
 Settings:
 
