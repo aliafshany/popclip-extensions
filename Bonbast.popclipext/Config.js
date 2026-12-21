@@ -1,7 +1,7 @@
 // #popclip
 // name: Bonbast
 // identifier: com.ali.popclip.bonbast
-// description: Convert money at bonbast.com rates. Select "100 USD", "$100", "۵۰ لیر" etc. to get Toman; select a Toman (or Rial) amount to get USD, EUR and TRY. Currencies, rate and units are in this extension's settings. Click the result to paste it. Needs the bonbast CLI (pipx install bonbast).
+// description: Convert money at bonbast.com rates. Select "100 USD", "$100", "۵۰ لیر" etc. to get Toman; a plain number counts as Turkish lira by default; select a Toman (or Rial) amount to get USD, EUR and TRY. Currencies, rate and units are in this extension's settings. Click the result to paste it. Needs the bonbast CLI (pipx install bonbast).
 // icon: symbol:dollarsign.circle
 // entitlements: [script]
 // language: javascript
@@ -35,7 +35,30 @@ function unitOf(word) {
   return hit ? { kind: "fx", code: hit[1] } : null;
 }
 
-// Parse "100 USD", "$100", "۵۰ لیر", "1,250,000 تومان", "1250000". Null if not money.
+// "1,250.50", "1.250,50", "45,90", "1.250" (TRY: thousands) -> number, else NaN.
+// With both separators the last one is the decimal point. A lone comma before 1-2 digits is
+// decimal (Turkish style); commas before groups of 3 are thousands. A lone dot is decimal,
+// except before exactly 3 digits for TRY, where Turkish prices use it for thousands.
+function toNumber(raw, tr) {
+  let s = raw.replace(/[\u066C\u060C]/g, ",").replace(/[.,]+$/, "");
+  const dots = (s.match(/\./g) || []).length;
+  const commas = (s.match(/,/g) || []).length;
+  if (dots && commas) {
+    const dec = s.lastIndexOf(".") > s.lastIndexOf(",") ? "." : ",";
+    s = s.split(dec === "." ? "," : ".").join("").replace(dec, ".");
+  } else if (commas) {
+    if (/^\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, "");
+    else if (commas === 1 && /,\d{1,2}$/.test(s)) s = s.replace(",", ".");
+    else return NaN;
+  } else if (dots > 1 || (dots === 1 && tr && /^\d{1,3}\.\d{3}$/.test(s))) {
+    if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+    else return NaN;
+  }
+  return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+}
+
+// Parse "100 USD", "$100", "۵۰ لیر", "1.250,50 TL", "1,250,000 تومان", "1250". Null if not money.
+// A plain number is read as the "plain" setting: a currency code (default TRY), toman or rial.
 function parse(raw, plain) {
   const text = raw.trim();
   if (text.length > 40) return null;
@@ -44,22 +67,27 @@ function parse(raw, plain) {
     .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
     .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660))
     .replace(/٫/g, ".");
-  const m = t.match(/^(.*?)\s*((?:\d{1,3}(?:[,\u066C\u060C]\d{3})+|\d+)(?:\.\d+)?)\s*(.*?)$/);
+  const m = t.match(/^(.*?)\s*(\d[\d.,\u066C\u060C]*)\s*(.*?)$/);
   if (!m) return null;
   const [, before, num, after] = m;
   if (before && after) return null;
-  const unit = unitOf(before || after);
+  let unit = unitOf(before || after);
   if (!unit) return null;
-  const digits = num.replace(/[,\u066C\u060C]/g, "");
-  const value = Number(digits);
+  const bare = unit.kind === "none";
+  if (bare) {
+    const p = (plain || "TRY").trim();
+    unit = /^toman$/i.test(p) ? { kind: "toman" } : /^rial$/i.test(p) ? { kind: "rial" } : { kind: "fx", code: p.toUpperCase() };
+  }
+  const value = toNumber(num, unit.code === "TRY");
   if (!(value > 0)) return null;
-  if (unit.kind === "none") {
-    // A bare number counts as money (Toman or Rial, per settings) only if it is >= 1000,
-    // has no leading 0 and is not a year.
-    const int = digits.split(".")[0];
-    if (value < 1000 || /^0/.test(int) || int.length > 15) return null;
-    if (/^\d{4}$/.test(digits) && ((value >= 1300 && value < 1500) || (value >= 1900 && value < 2100))) return null;
-    return { kind: plain === "rial" ? "rial" : "toman", value, persian };
+  if (bare) {
+    const int = num.replace(/[.,\u066C\u060C].*$/, "");
+    if (/^0\d{6,}/.test(int) || int.length > 15) return null; // phone numbers, ids
+    if (unit.kind !== "fx") {
+      // Toman/Rial: only money-sized numbers, and not a year.
+      if (value < 1000) return null;
+      if (/^\d{4}$/.test(num) && ((value >= 1300 && value < 1500) || (value >= 1900 && value < 2100))) return null;
+    }
   }
   return { ...unit, value, persian };
 }
@@ -102,7 +130,7 @@ async function convert(p, o) {
   if (p.kind === "fx") {
     const toman = p.value * rate(p.code);
     const out = Math.round(rial ? toman * 10 : toman);
-    return `${fmt(p.value, p.persian)} ${p.code} = ${fmt(out, p.persian, 0)} ${label(p.persian)}${note}`;
+    return `${fmt(p.value, p.persian, 2)} ${p.code} = ${fmt(out, p.persian, 0)} ${label(p.persian)}${note}`;
   }
   const toman = p.kind === "rial" ? p.value / 10 : p.value;
   const codes = (o.show || "USD, EUR, TRY").toUpperCase().split(/[\s,]+/).filter(Boolean);
@@ -114,11 +142,11 @@ async function convert(p, o) {
 }
 
 // PopClip does not allow dynamic actions together with scripts, so a pattern decides
-// when the button shows: a number with a currency before or after it, or a bare number
-// of 4+ digits. parse() makes the final call at click time.
+// when the button shows: a number, with or without a currency before or after it.
+// parse() makes the final call at click time.
 const N = "[0-9۰-۹٠-٩]";
 const NUM = `${N}[0-9۰-۹٠-٩,٬،.٫]*`;
-const BIG = `[1-9۱-۹١-٩][0-9۰-۹٠-٩,٬،.٫]{3,}`;
+
 const PRE = "(?:US\\$|[$€£₺¥₽₹]|[A-Za-z]{3})";
 const POST = "(?:[$€£₺¥₽₹]|[A-Za-z\\u0600-\\u06FF][A-Za-z\\u0600-\\u06FF .]{0,11})";
 
@@ -128,15 +156,17 @@ defineExtension({
       description: "Codes separated by commas, e.g. USD, EUR, TRY, AED, GBP, OMR." },
     { identifier: "rate", label: "Rate", type: "multiple", values: ["buy", "sell"],
       valueLabels: ["Buy", "Sell"], defaultValue: "buy" },
-    { identifier: "plain", label: "A plain number is in", type: "multiple", values: ["toman", "rial"],
-      valueLabels: ["Toman", "Rial"], defaultValue: "toman" },
+    { identifier: "plain", label: "A plain number is in", type: "multiple", allowOther: true,
+      values: ["TRY", "USD", "EUR", "AED", "toman", "rial"],
+      valueLabels: ["Turkish Lira", "US Dollar", "Euro", "UAE Dirham", "Toman", "Rial"], defaultValue: "TRY",
+      description: "Other: any currency code bonbast.com lists, e.g. GBP or OMR." },
     { identifier: "unit", label: "Show Iranian amounts in", type: "multiple", values: ["toman", "rial"],
       valueLabels: ["Toman", "Rial"], defaultValue: "toman" },
     { identifier: "cache", label: "Cache rates for", type: "multiple", values: ["0", "5", "10", "15", "30", "60"],
       valueLabels: ["Off (fetch every time)", "5 minutes", "10 minutes", "15 minutes", "30 minutes", "1 hour"],
       defaultValue: "10" },
   ],
-  regex: new RegExp(`^\\s*(?:${PRE}\\s*${NUM}|${NUM}\\s*${POST}|${BIG})\\s*$`, "u"),
+  regex: new RegExp(`^\\s*(?:${PRE}\\s*${NUM}|${NUM}\\s*${POST}|${NUM})\\s*$`, "u"),
   async action(input, options) {
     try {
       const p = parse(input.text, options.plain);
