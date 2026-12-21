@@ -90,7 +90,7 @@ async function run(input, options) {
   const result = t.text;
   if (popclip.modifiers.shift) {
     await popclip.pasteText(result);
-  } else if (result.length <= 160) {
+  } else if (result.length <= 500) {
     popclip.showText(result, { preview: true });
   } else {
     await popclip.copyText(result);
