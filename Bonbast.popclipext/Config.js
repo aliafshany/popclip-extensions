@@ -69,28 +69,40 @@ function fmt(n, persian, maxFrac) {
   return persian ? s.replace(/\d/g, (d) => FA_DIGITS[d]).replace(/,/g, "٬").replace(/\./g, "٫") : s;
 }
 
-async function rates(side) {
-  const { stdout } = await popclip.runShellScriptFile("bonbast.zsh", { interpreter: "/bin/zsh" });
+async function rates(side, cacheMinutes) {
+  let { stdout } = await popclip.runShellScriptFile("bonbast.zsh", {
+    interpreter: "/bin/zsh",
+    env: { TTL_MIN: String(cacheMinutes ?? "10") },
+  });
   if (stdout === "NOBONBAST") throw new Error("bonbast CLI not found: pipx install bonbast");
   if (stdout === "NETWORK") throw new Error("bonbast.com unreachable, direct and through 127.0.0.1:1082");
+  // bonbast.com unreachable: the script falls back to the last cached rates.
+  let note = "";
+  if (stdout.startsWith("STALE ")) {
+    const cut = stdout.indexOf("\n");
+    const when = new Date(Number(stdout.slice(6, cut)) * 1000);
+    note = ` (offline, rates from ${when.toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })})`;
+    stdout = stdout.slice(cut + 1);
+  }
   const data = JSON.parse(stdout);
   // Toman per ONE unit: some currencies are quoted per 10 or per 100 ("10 Japanese Yen").
-  return (code) => {
+  const rate = (code) => {
     const r = data[code];
     if (!r) throw new Error(`no rate for ${code}`);
     const per = Number((r.name.match(/^(\d+)\s/) || [, 1])[1]);
     return r[side === "sell" ? "sell" : "buy"] / per;
   };
+  return { rate, note };
 }
 
 async function convert(p, o) {
-  const rate = await rates(o.rate);
+  const { rate, note } = await rates(o.rate, o.cache);
   const rial = o.unit === "rial";
   const label = (persian) => (rial ? (persian ? "ریال" : "Rial") : persian ? "تومان" : "Toman");
   if (p.kind === "fx") {
     const toman = p.value * rate(p.code);
     const out = Math.round(rial ? toman * 10 : toman);
-    return `${fmt(p.value, p.persian)} ${p.code} = ${fmt(out, p.persian, 0)} ${label(p.persian)}`;
+    return `${fmt(p.value, p.persian)} ${p.code} = ${fmt(out, p.persian, 0)} ${label(p.persian)}${note}`;
   }
   const toman = p.kind === "rial" ? p.value / 10 : p.value;
   const codes = (o.show || "USD, EUR, TRY").toUpperCase().split(/[\s,]+/).filter(Boolean);
@@ -98,7 +110,7 @@ async function convert(p, o) {
     const v = fmt(toman / rate(code), false);
     return SYMBOL[code] ? `${SYMBOL[code]}${v}` : `${v} ${code}`;
   });
-  return `${fmt(rial ? toman * 10 : toman, false, 0)} ${label(false)} = ${parts.join(" · ")}`;
+  return `${fmt(rial ? toman * 10 : toman, false, 0)} ${label(false)} = ${parts.join(" · ")}${note}`;
 }
 
 // PopClip does not allow dynamic actions together with scripts, so a pattern decides
@@ -120,6 +132,9 @@ defineExtension({
       valueLabels: ["Toman", "Rial"], defaultValue: "toman" },
     { identifier: "unit", label: "Show Iranian amounts in", type: "multiple", values: ["toman", "rial"],
       valueLabels: ["Toman", "Rial"], defaultValue: "toman" },
+    { identifier: "cache", label: "Cache rates for", type: "multiple", values: ["0", "5", "10", "15", "30", "60"],
+      valueLabels: ["Off (fetch every time)", "5 minutes", "10 minutes", "15 minutes", "30 minutes", "1 hour"],
+      defaultValue: "10" },
   ],
   regex: new RegExp(`^\\s*(?:${PRE}\\s*${NUM}|${NUM}\\s*${POST}|${BIG})\\s*$`, "u"),
   async action(input, options) {

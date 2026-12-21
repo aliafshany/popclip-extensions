@@ -46,7 +46,7 @@ Select an amount and click the dollar icon.
 - A foreign amount gives Toman: `100 USD`, `$100`, `€50`, `500 lira`, `1000 AED`, `۵۰ لیر`, `۱۰۰ دلار`, `100 ریال عمان`. Any of the 28 currency codes bonbast.com lists works.
 - A Toman amount gives foreign currencies: `12,500,000` → `12,500,000 Toman = $43.3 · €40.4 · ₺2,232`. `تومان`/`toman` and `ریال`/`rial`/`IRR` units are understood.
 
-Settings: which currencies to show for a Toman amount (default `USD, EUR, TRY`), buy or sell rate, whether a plain number means Toman or Rial, and whether to show Iranian amounts in Toman or Rial.
+Settings: which currencies to show for a Toman amount (default `USD, EUR, TRY`), buy or sell rate, whether a plain number means Toman or Rial, whether to show Iranian amounts in Toman or Rial, and how long to cache rates (default 10 minutes; a cached click takes about 20 ms instead of about 1 s). If bonbast.com cannot be reached, the last cached rates are used and the result says when they are from.
 
 Needs the [bonbast](https://github.com/SamadiPour/bonbast) command-line tool: `pipx install bonbast`. It is looked for in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`.
 
