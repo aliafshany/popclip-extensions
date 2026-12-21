@@ -9,6 +9,7 @@
 | **Bonbast** | Converts money between Toman and foreign currencies at [bonbast.com](https://www.bonbast.com) rates |
 | **Calculator** | Shows the answer to a selected calculation as the button itself |
 | **QR Code** | Turns a selected link (https, vless, ss, Wi-Fi…) or text into a QR code |
+| **Call Iran** | Calls a selected phone number through your iPhone; shows only on Iranian and +international numbers |
 
 ## Install
 
@@ -66,6 +67,15 @@ A bare number, a date like `2026-12-21` or `21/12/2026`, and anything that does 
 Click opens the QR code in Preview; the **Click does** setting can make it copy the image or save a PNG to the Desktop instead. Shift-click copies, Option-click saves. By default the button shows only for links of any scheme (`https://`, `vless://`, `ss://`, `tg://`…) and Wi-Fi join strings (`WIFI:T:WPA;S:name;P:password;;`); set **Show for** to "Any text" to get it on every selection up to about 2,900 characters.
 
 The code is drawn with Core Image's built-in QR generator through JavaScript for Automation, so there is no binary to install or approve.
+
+## Call Iran
+
+Calls the selected number through your iPhone (macOS "Calls from iPhone" must be on in FaceTime settings). Unlike PopClip's own Call, the button shows only on real phone numbers, so it does not appear next to prices and calculations:
+
+- Iranian mobiles and landlines, in Latin, Persian or Arabic-Indic digits, with any common spacing: `09121234567`, `0912 345 67 89`, `(021) 8877-6655`, `+98 912 123 4567`, `0098…`, `+98 (0)21…`, `۰۹۱۲۱۲۳۴۵۶۷`.
+- Any other number that starts with `+`: `+90 532 123 45 67`, `+1 (415) 555-0123`.
+
+The number is found inside a longer selection too, such as a line from a contact page. Card numbers, IBANs, dates and IP addresses are ignored.
 
 ## License
 
