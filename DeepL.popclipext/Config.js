@@ -45,6 +45,8 @@ function guessSource(text) {
   const arabic = (text.match(ARABIC_LETTERS) || []).length;
   const latin = (text.match(LATIN_LETTERS) || []).length;
   if (arabic > latin) return "FA";
+  // Any other script mixed in (e.g. Chinese with one English word): let DeepL detect it.
+  if (/[^\P{L}\p{Script=Latin}]/u.test(text)) return null;
   return englishShare(text) >= 0.6 ? "EN" : null;
 }
 
