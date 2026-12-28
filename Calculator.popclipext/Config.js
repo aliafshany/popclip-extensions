@@ -1,7 +1,7 @@
 // #popclip
 // name: Calculator
 // identifier: com.ali.popclip.calc
-// description: Select a calculation and the answer appears as the button ("= 42"). Click copies "expression = answer"; Option-click copies the answer only; Shift-click replaces the selection with the answer. Understands + - * / // % ^ ×, ÷, x between numbers, 15% (a + 15% adds 15 percent), 15% of 80, 5!, sqrt abs floor ceil ln log sin cos tan round min max, pi, e, Persian digits, "5000 to 6000" (percent change), "15 as % of 80" and "255 in hex|bin|oct".
+// description: Select a calculation and the answer appears as the button ("= 42"). Click replaces the selection with the answer and leaves the clipboard alone (where the text cannot be edited, it copies the answer instead); Shift-click copies the answer; Option-click copies "expression = answer". Understands + - * / // % ^ ×, ÷, x between numbers, 15% (a + 15% adds 15 percent), 15% of 80, 5!, sqrt abs floor ceil ln log sin cos tan round min max, pi, e, Persian digits, "5000 to 6000" (percent change), "15 as % of 80" and "255 in hex|bin|oct".
 // icon: symbol:equal.circle
 // entitlements: [dynamic]
 // language: javascript
@@ -246,8 +246,9 @@ defineExtension({
       title: `= ${answer}`,
       icon: null,
       code() {
-        if (popclip.modifiers.shift) return popclip.pasteText(answer);
-        return popclip.copyText(popclip.modifiers.option ? answer : line);
+        if (popclip.modifiers.option) return popclip.copyText(line);
+        if (popclip.modifiers.shift || !popclip.context.canPaste) return popclip.copyText(answer);
+        return popclip.pasteText(answer, { restore: true });
       },
     };
   },
