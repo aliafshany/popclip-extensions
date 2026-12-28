@@ -56,7 +56,7 @@ Needs the [bonbast](https://github.com/SamadiPour/bonbast) command-line tool: `p
 
 ## Calculator
 
-Select a calculation and the button shows the answer, e.g. `= 42`. No click needed to see it. Click replaces the selection with the answer and leaves your clipboard alone; where the text cannot be edited, it copies the answer instead. Shift-click copies the answer, Option-click copies `expression = answer`.
+Select a calculation and the button shows the answer, e.g. `= 42`. No click needed to see it. Click replaces the selection with `expression = answer` and leaves your clipboard alone; where the text cannot be edited, it copies that instead. Shift-click copies `expression = answer`, Option-click copies the answer only.
 
 It understands `+ - * / // % ^ **`, `×` `÷`, `x` between numbers, thousands commas, Persian digits (the answer then comes back in Persian digits), `5!`, `sqrt abs floor ceil ln log sin cos tan round min max`, `pi`, `e`, and percentages the way Raycast does them: `100 + 15%` = 115, `100 - 15%` = 85, `15% of 80` = 12. Three phrases too: `5000 to 6000` → `+20%`, `15 as % of 80` → `18.75%`, `255 in hex` → `0xff` (also `bin`, `oct`).
 
